@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "NoSlopThankYou-Instagram",
+  "version": "1.0",
+  "description": "Rejects all corporate slop from Instagram.",
+  "content_scripts": [
+    {
+      "matches": ["*://www.instagram.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
