@@ -1,31 +1,48 @@
-// run once
-removeReelsButton();
-removeAlsoFromMetaButton();
-removeCaughtUp();
-removePostCaughtUp();
-removeSuggestedForYou();
-// handle React re-renders
-const observer = new MutationObserver(() => {
-  removeReelsButton();
-  removeAlsoFromMetaButton();
-  removeCaughtUp();
-  removePostCaughtUp();
-  removeSuggestedForYou();
+const DEFAULT_SETTINGS = {
+  removeReelsButton: true,
+  removeAlsoFromMeta: true,
+  removeCaughtUp: true,
+  removePostCaughtUp: true,
+  removeSuggestedForYou: true,
+};
+
+chrome.storage.local.get("settings", (result) => {
+  const settings = { ...DEFAULT_SETTINGS, ...result.settings };
+  init(settings);
 });
-observer.observe(document.body, {
-  childList: true,
-  subtree: true
-});
+
+function init(settings) {
+  run(settings);
+  const observer = new MutationObserver(() => run(settings));
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  // Re-run if settings change while page is open
+  chrome.storage.onChanged.addListener((changes) => {
+    if (changes.settings) {
+      const updated = { ...DEFAULT_SETTINGS, ...changes.settings.newValue };
+      run(updated);
+    }
+  });
+}
+
+function run(settings) {
+  if (settings.removeReelsButton) removeReelsButton();
+  if (settings.removeAlsoFromMeta) removeAlsoFromMetaButton();
+  if (settings.removeCaughtUp) removeCaughtUp();
+  if (settings.removePostCaughtUp) removePostCaughtUp();
+  if (settings.removeSuggestedForYou) removeSuggestedForYou();
+}
+
 function removeReelsButton() {
-  const links = document.querySelectorAll("a"); 
+  const links = document.querySelectorAll("a");
   const linksToBlock = ["/reels/", "/explore/"];
-  
   links.forEach(link => {
     if (link.href && linksToBlock.some(toBlock => link.href.includes(toBlock))) {
       link.style.display = "none";
     }
   });
 }
+
 function removeAlsoFromMetaButton() {
   const svgIcons = document.querySelectorAll('svg[aria-label="Also from Meta"]');
   svgIcons.forEach(svgIcon => {
@@ -34,15 +51,13 @@ function removeAlsoFromMetaButton() {
       parentLink.style.display = "none";
     } else {
       const buttonDiv = svgIcon.closest('div[role="button"]');
-      if (buttonDiv) {
-        buttonDiv.style.display = "none";
-      }
+      if (buttonDiv) buttonDiv.style.display = "none";
     }
   });
 }
+
 function removeCaughtUp() {
   const spans = Array.from(document.querySelectorAll('span'));
-  
   spans.forEach(span => {
     if (span.textContent.trim() === "You're all caught up") {
       let topDiv = span.closest('div');
@@ -56,6 +71,7 @@ function removeCaughtUp() {
     }
   });
 }
+
 function removePostCaughtUp() {
   const spans = Array.from(document.querySelectorAll('span'));
   const caughtUpSpan = spans.find(span => span.textContent.trim() === "You're all caught up");
@@ -73,23 +89,17 @@ function removePostCaughtUp() {
     sibling = sibling.nextElementSibling;
   }
 }
+
 function removeSuggestedForYou() {
   const spans = Array.from(document.querySelectorAll('span'));
   const suggestedSpan = spans.find(span => span.textContent.trim() === "Suggested for you");
   if (!suggestedSpan) return;
-
-  // Walk up until we find a div that has BOTH the "Suggested for you" header
-  // AND the accounts list (identified by a Follow button) as descendants
   let container = suggestedSpan.closest('div');
   while (container && container.parentElement) {
     const hasFollowButton = container.querySelector('button');
     const hasSuggestedText = container.querySelector('span');
-    if (hasFollowButton && hasSuggestedText) {
-      break;
-    }
+    if (hasFollowButton && hasSuggestedText) break;
     container = container.parentElement;
   }
-  if (container) {
-    container.style.display = "none";
-  }
+  if (container) container.style.display = "none";
 }

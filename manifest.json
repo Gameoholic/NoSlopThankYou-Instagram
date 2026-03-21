@@ -1,13 +1,23 @@
 {
   "manifest_version": 3,
   "name": "NoSlopThankYou-Instagram",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Rejects all corporate slop from Instagram.",
+  "permissions": ["storage"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "noslopthankfyou@extension"
+    }
+  },
   "content_scripts": [
     {
       "matches": ["*://www.instagram.com/*"],
       "js": ["content.js"],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "options_ui": {
+    "page": "settings.html",
+    "browser_style": false
+  }
 }
