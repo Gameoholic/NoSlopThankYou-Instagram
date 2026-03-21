@@ -4,6 +4,7 @@ const DEFAULT_SETTINGS = {
   removeCaughtUp: true,
   removePostCaughtUp: true,
   removeSuggestedForYou: true,
+  blockedStoryUsers: [],
 };
 
 const LABELS = {
@@ -16,10 +17,14 @@ const LABELS = {
 
 document.addEventListener("DOMContentLoaded", () => {
   const container = document.getElementById("toggles");
+  const usernameInput = document.getElementById("username-input");
+  const addBtn = document.getElementById("add-btn");
+  const blockedList = document.getElementById("blocked-list");
 
   chrome.storage.local.get("settings", (result) => {
     const settings = { ...DEFAULT_SETTINGS, ...result.settings };
 
+    // --- Toggles ---
     Object.entries(LABELS).forEach(([key, { label, desc }]) => {
       const row = document.createElement("div");
       row.className = "row";
@@ -50,5 +55,61 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!settings[key]) row.classList.add("disabled");
       container.appendChild(row);
     });
+
+    // --- Story blocker ---
+    renderBlockedList(settings.blockedStoryUsers);
+
+    function saveAndRefresh() {
+      chrome.storage.local.set({ settings });
+      renderBlockedList(settings.blockedStoryUsers);
+    }
+
+    function addUser() {
+      const raw = usernameInput.value.trim().replace(/^@/, "").toLowerCase();
+      if (!raw) return;
+      if (!settings.blockedStoryUsers.includes(raw)) {
+        settings.blockedStoryUsers.push(raw);
+        saveAndRefresh();
+      }
+      usernameInput.value = "";
+      usernameInput.focus();
+    }
+
+    addBtn.addEventListener("click", addUser);
+    usernameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addUser();
+    });
+
+    function renderBlockedList(users) {
+      blockedList.innerHTML = "";
+      if (!users || users.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "No users blocked yet.";
+        blockedList.appendChild(empty);
+        return;
+      }
+      users.forEach((username) => {
+        const item = document.createElement("div");
+        item.className = "blocked-user";
+
+        const name = document.createElement("span");
+        name.className = "blocked-username";
+        name.textContent = username;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "remove-btn";
+        removeBtn.title = "Remove";
+        removeBtn.textContent = "×";
+        removeBtn.addEventListener("click", () => {
+          settings.blockedStoryUsers = settings.blockedStoryUsers.filter(u => u !== username);
+          saveAndRefresh();
+        });
+
+        item.appendChild(name);
+        item.appendChild(removeBtn);
+        blockedList.appendChild(item);
+      });
+    }
   });
 });
