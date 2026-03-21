@@ -31,28 +31,6 @@ function run(settings) {
   if (settings.removeCaughtUp) removeCaughtUp();
   if (settings.removePostCaughtUp) removePostCaughtUp();
   if (settings.removeSuggestedForYou) removeSuggestedForYou();
-  if (settings.blockedStoryUsers && settings.blockedStoryUsers.length > 0) {
-    removeBlockedStories(settings.blockedStoryUsers);
-  }
-}
-
-function removeBlockedStories(blockedUsers) {
-  const normalized = blockedUsers.map(u => u.trim().toLowerCase());
-  // Story items have aria-label="Story by USERNAME, ..."
-  const storyDivs = document.querySelectorAll('[aria-label^="Story by "]');
-  storyDivs.forEach(el => {
-    const label = el.getAttribute("aria-label") || "";
-    // Extract username from "Story by USERNAME, ..."
-    const match = label.match(/^Story by ([^,]+)/i);
-    if (match) {
-      const username = match[1].trim().toLowerCase();
-      if (normalized.includes(username)) {
-        // Hide the parent <li> so the slot disappears entirely
-        const li = el.closest("li");
-        if (li) li.style.display = "none";
-      }
-    }
-  });
 }
 
 function removeReelsButton() {
